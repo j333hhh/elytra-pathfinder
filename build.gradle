@@ -1,0 +1,50 @@
+plugins {
+    id 'fabric-loom' version '1.19.7'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    // MaLiLib 1.21.11 未发布到 masa 的 Maven，因此本地引入 jar（见 libs/ 与 README）
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+    // Fabric API：命令、事件、HUD 渲染等
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // 可选依赖：MaLiLib（仅配置界面使用，运行时通过 isModLoaded 守卫）
+    modImplementation files("libs/malilib-fabric-1.21.11-0.27.21.jar")
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+java {
+    withSourcesJar()
+}
+
+jar {
+    from("README.md") {
+        rename { "README-${project.base.archivesName.get()}.md" }
+    }
+}

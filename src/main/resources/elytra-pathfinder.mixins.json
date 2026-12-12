@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "dev.elytrapath.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientPlayerEntityMixin"
+  ],
+  "minVersion": "0.8"
+}
