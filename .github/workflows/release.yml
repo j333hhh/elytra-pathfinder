@@ -1,0 +1,58 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'          # 例如 v0.1.0 触发发布
+  workflow_dispatch:  # 也支持在 Actions 页面手动触发
+
+permissions:
+  contents: write     # 允许创建 Release 和上传资源
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '25'
+          cache: gradle
+
+      - name: 赋予 gradlew 执行权限
+        run: chmod +x ./gradlew
+
+      - name: 构建（含校验）
+        run: ./gradlew --no-daemon clean build
+
+      - name: 读取版本号
+        id: ver
+        run: |
+          VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: 创建 Release 并上传 jar
+        uses: softprops/action-gh-release@v2
+        with:
+          name: elytra-pathfinder v${{ steps.ver.outputs.value }}
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            build/libs/elytra-pathfinder-${{ steps.ver.outputs.value }}.jar
+            build/libs/elytra-pathfinder-${{ steps.ver.outputs.value }}-sources.jar
+          body: |
+            ## elytra-pathfinder v${{ steps.ver.outputs.value }}
+
+            Minecraft 1.21.11 Fabric 鞘翅寻路模组（类 Baritone elytra），支持种子寻路与可选的 maLiLib 配置界面。
+
+            ### 资源
+            - `elytra-pathfinder-${{ steps.ver.outputs.value }}.jar` — 主产物，放入 mods 目录
+            - `elytra-pathfinder-${{ steps.ver.outputs.value }}-sources.jar` — 源码包
+
+            ### 依赖
+            - Fabric Loader 0.20.1 / Fabric API 0.141.7+1.21.11
+            - maLiLib 0.27.21（**可选**，仅界面；主功能不依赖）
