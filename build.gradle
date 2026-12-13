@@ -25,6 +25,9 @@ dependencies {
 
     // 可选依赖：MaLiLib（仅配置界面使用，运行时通过 isModLoaded 守卫）
     modImplementation files("libs/malilib-fabric-1.21.11-0.27.21.jar")
+
+    // 可选依赖：ModMenu（仅编译期需要；运行时由用户自行安装）
+    modCompileOnly files("libs/modmenu-17.0.1.jar")
 }
 
 processResources {

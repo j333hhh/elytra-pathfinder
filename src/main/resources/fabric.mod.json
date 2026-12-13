@@ -3,7 +3,7 @@
   "id": "elytra-pathfinder",
   "version": "${version}",
   "name": "Elytra Pathfinder",
-  "description": "类似 Baritone 的鞘翅自动寻路：A* 地形规避、全坐标范围、火箭助推、malilib 配置界面。",
+  "description": "类 Baritone 的鞘翅自动寻路：逐 tick 飞行模拟/多俯仰求解、种子地形预测、A* 航线规划；MaLiLib 分组配置界面（可选）。",
   "authors": [
     "WorkBuddy"
   ],
@@ -13,6 +13,9 @@
   "entrypoints": {
     "client": [
       "dev.elytrapath.ElytraPathMod"
+    ],
+    "modmenu": [
+      "dev.elytrapath.config.ModMenuIntegration"
     ]
   },
   "mixins": [
@@ -25,6 +28,7 @@
     "fabric-api": "*"
   },
   "suggests": {
-    "malilib": ">=0.27.0"
+    "malilib": ">=0.27.0",
+    "modmenu": ">=14.0.0"
   }
 }

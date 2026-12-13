@@ -1,6 +1,11 @@
 # Elytra Pathfinder（鞘翅寻路）
 
 面向 **Minecraft 1.21.11 + Fabric** 的客户端模组，提供接近 Baritone 的完整鞘翅自动飞行能力：
+
+> **v0.3 重做说明**：本次融合了两套源码的优势——
+> ① 从 **Baritone** 源码（已分离到 `../baritone-elytra-extracted/`）深度移植了 elytra 核心：逐 tick 物理模拟（`step`）、多俯仰角搜索（`solvePitch`）、扫掠碰撞盒检测、视线验证（DDA）、火箭 boost 时间窗（`FireworkBoost`）与地形预测缓存，全部用原版/Yarn API 重写为 `FlightSolver`，不依赖 Baritone 的 C++ 光线追踪器；
+> ② 配置体系按 **ArrowDodge** 项目（`../ArrowDodge/`）的架构重做：嵌套静态类分组 + MaLiLib `IConfigHandler` 自动序列化 + `Category` 驱动的多标签页 GUI + `ConfigI18n` 双层中文化 + ModMenu 可选集成。配置从 37 项扩展到 **60 项**。
+
 **种子地形预测**、粗网格 A* 寻路、原地起跳起飞、火箭管理、前瞻转向、碰撞生存回退、紧急降落，
 以及基于 MaLiLib 的完整配置界面。
 

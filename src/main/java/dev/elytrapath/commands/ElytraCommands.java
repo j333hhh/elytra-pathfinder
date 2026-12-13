@@ -63,7 +63,7 @@ public final class ElytraCommands {
                                     long seed = LongArgumentType.getLong(ctx, "seed");
                                     FlightSettings.INSTANCE.seed = seed;
                                     if (MalilibIntegration.isLoaded()) {
-                                        Configs.INSTANCE.seed.setStringValue(Long.toString(seed));
+                                        Configs.Prediction.SEED.setStringValue(Long.toString(seed));
                                         Configs.INSTANCE.save();
                                     }
                                     ctx.getSource().sendFeedback(Text.literal(
@@ -77,7 +77,7 @@ public final class ElytraCommands {
                                     boolean value = BoolArgumentType.getBool(ctx, "value");
                                     FlightSettings.INSTANCE.predictTerrain = value;
                                     if (MalilibIntegration.isLoaded()) {
-                                        Configs.INSTANCE.predictTerrain.setBooleanValue(value);
+                                        Configs.Prediction.PREDICT_TERRAIN.setBooleanValue(value);
                                         Configs.INSTANCE.save();
                                     }
                                     String hint = value && FlightSettings.INSTANCE.seed == 0L

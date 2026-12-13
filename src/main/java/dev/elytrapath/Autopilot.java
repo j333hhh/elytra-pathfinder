@@ -54,8 +54,17 @@ public final class Autopilot {
     /** 缓存的地形预测器；仅在预测开启且种子确定时创建一次，避免每 tick 重建噪声配置。 */
     private SeedTerrainPredictor cachedPredictor;
     private long cachedPredictorSeed = -1;
+    /** Baritone 风格的飞行求解器，逐 tick 模拟最优俯仰与火箭策略。 */
+    private final FlightSolver solver = new FlightSolver(FlightSettings.INSTANCE);
+    private final FlightSolver.Context solverCtx = new FlightSolver.Context();
+    /** 最近一次求解的模拟轨迹（供 HUD 渲染）。 */
+    private List<Vec3d> simulatedPath = List.of();
 
     private Autopilot() {
+    }
+
+    public List<Vec3d> getSimulatedPath() {
+        return simulatedPath;
     }
 
     public FlightControl getControl() {
@@ -275,20 +284,48 @@ public final class Autopilot {
         int targetY = current.targetY();
         boolean landing = state == State.LANDING || state == State.EMERGENCY_LANDING;
         double altError = targetY - pos.y;
-        double verticalSpeed = clamp(altError * 0.35, -10.0, 8.0);
-        float desiredPitch = (float) Math.toDegrees(Math.atan2(verticalSpeed, Math.max(speed, 6.0)));
-        desiredPitch = clamp(desiredPitch, s.minPitch, s.maxPitch);
-
-        // 碰撞生存回退：若前方有障碍且无法爬升，选择能保持最长净空的俯仰
-        if (blocked && altError < 0 && !landing) {
-            desiredPitch = s.maxPitch;
-        }
-        control.pitch = clamp(control.pitch + clamp(desiredPitch - control.pitch, -s.maxPitchRate, s.maxPitchRate),
-                s.minPitch, s.maxPitch);
 
         if (landing) {
+            // 降落沿用简洁 PD 控制（逐 tick 搜索在此无意义）
+            double verticalSpeed = clamp(altError * 0.35, -10.0, 8.0);
+            float desiredPitch = (float) Math.toDegrees(Math.atan2(verticalSpeed, Math.max(speed, 6.0)));
+            desiredPitch = clamp(desiredPitch, s.minPitch, s.maxPitch);
+            control.pitch = clamp(control.pitch + clamp(desiredPitch - control.pitch, -s.maxPitchRate, s.maxPitchRate),
+                    s.minPitch, s.maxPitch);
             tickLanding(client, player, world, pos, distToTarget, current, s);
             return;
+        }
+
+        // ===== Baritone 风格逐 tick 飞行求解 =====
+        solverCtx.position = pos;
+        solverCtx.motion = player.getVelocity();
+        solverCtx.goal = new Vec3d(aim.x(), aim.targetY(), aim.z());
+        solverCtx.yaw = control.yaw;
+        solverCtx.hitbox = player.getBoundingBox();
+        solverCtx.landing = false;
+        solverCtx.passability = FlightSolver.worldPassability(world, s.ignoreLava, WorldFlightBounds.minY(world), WorldFlightBounds.maxY(world));
+        // 火箭 boost 时间窗：最近一次点火后剩余的有效推进 tick
+        long sinceRocket = world.getTime() - lastRocketTick;
+        solverCtx.boost = sinceRocket >= 0 && sinceRocket < s.boostTicks
+                ? new FlightSolver.BoostWindow((int) sinceRocket, s.boostTicks)
+                : new FlightSolver.BoostWindow(-1, 0);
+
+        FlightSolver.Solution solution = solver.solve(solverCtx);
+        boolean solverWantsBoost = false;
+        if (solution.valid()) {
+            simulatedPath = solution.path;
+            // 用求解出的最优俯仰平滑逼近（freeLook 时直接设定）
+            if (s.smoothLook) {
+                control.pitch = clamp(control.pitch + clamp(solution.pitch - control.pitch, -s.maxPitchRate, s.maxPitchRate),
+                        s.minPitch, s.maxPitch);
+            } else {
+                control.pitch = clamp(solution.pitch, s.minPitch, s.maxPitch);
+            }
+            solverWantsBoost = solution.boost;
+        } else {
+            // 求解失败回退：碰撞前抬头，否则维持高度
+            simulatedPath = List.of();
+            control.pitch = clamp(blocked && altError < 0 ? s.maxPitch : control.pitch, s.minPitch, s.maxPitch);
         }
 
         // 到达判定
@@ -302,10 +339,15 @@ public final class Autopilot {
             return;
         }
 
-        // 火箭点火逻辑（含节省模式）
+        // 火箭点火逻辑（solver 建议 + 节省模式 + 冷却/数量限制）
         boolean lowSpeed = speed < s.targetSpeed * (s.conserveFireworks ? s.conserveThreshold : 0.7);
         boolean needClimb = altError > s.boostAltitudeThreshold;
-        if (needClimb || (!s.conserveFireworks && lowSpeed) || (s.conserveFireworks && lowSpeed)) {
+        boolean wantBoost = solverWantsBoost || needClimb || lowSpeed;
+        if (s.conserveFireworks) {
+            // 节省模式：只在确实需要爬升或速度过低时点火
+            wantBoost = needClimb || lowSpeed;
+        }
+        if (wantBoost) {
             fireRocket(client, player, world, false);
         }
 

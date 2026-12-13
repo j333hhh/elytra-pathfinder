@@ -1,5 +1,6 @@
 package dev.elytrapath;
 
+import dev.elytrapath.config.ConfigGui;
 import fi.dy.masa.malilib.config.ConfigManager;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.hotkeys.IHotkeyCallback;
