@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "dev.elytrapath.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientPlayerEntityMixin",
+    "MinecraftClientMixin",
+    "InGameHudMixin",
+    "ChatInputMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

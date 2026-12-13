@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "elytra-pathfinder",
+  "version": "${version}",
+  "name": "Elytra Pathfinder",
+  "description": "鞘翅自动驾驶与种子寻路（类 Baritone elytra）。无 Fabric API / maLiLib 依赖，纯 Mixin + 原版 API，可在信雅互联加载。",
+  "authors": ["j333hhh"],
+  "contact": {},
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.elytrapath.ElytraPathMod"]
+  },
+  "mixins": ["elytra-pathfinder.mixins.json"],
+  "depends": {
+    "minecraft": ">=1.21.1",
+    "java": ">=21"
+  }
+}
